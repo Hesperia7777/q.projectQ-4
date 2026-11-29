@@ -257,22 +257,36 @@ R|本章主要探討的兩個階段是？|可行性分析與專案起始|衝刺�
 R|下列何者屬於「精簡原則」的實踐？|利用電梯行銷術排除不必要的工作|增加功能數量|撰寫更多文件|延長期程|`.split("\n").map(l=>{const p=l.split("|");return{s:p[0],q:p[1],o:p.slice(2,6),e:p[6]||""}});
 const $=id=>document.getElementById(id),A=$("app");
 const shuf=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
-let P,i,ans,inst;
+let P,i,ans,inst,st;
 const wbk=()=>{try{return JSON.parse(localStorage.getItem('wrongbook')||'{}')}catch(e){return{}}};
 const wbs=b=>{try{localStorage.setItem('wrongbook',JSON.stringify(b))}catch(e){}};
 function wb(q,ok){const b=wbk();if(ok){if(b[q]){b[q]>1?b[q]--:delete b[q]}}else b[q]=(b[q]||0)+1;wbs(b)}
 function lq(){try{return JSON.parse(localStorage.getItem('lastquiz')||'null')}catch(e){return null}}
-function sv(fin){try{localStorage.setItem('lastquiz',JSON.stringify({P:P.map(x=>({q:x.q,o:x.o})),i,ans:Array.from(ans,v=>v===undefined?null:v),inst,fin:!!fin,t:Date.now()}))}catch(e){}}
+function sv(fin){try{localStorage.setItem('lastquiz',JSON.stringify({P:P.map(x=>({q:x.q,o:x.o})),i,ans:Array.from(ans,v=>v===undefined?null:v),inst,fin:!!fin,st,t:Date.now()}))}catch(e){}}
 function rb(L){const it=[],a=[];L.P.forEach((p,k)=>{const d=D.find(x=>x.q==p.q);if(d&&p.o.length==d.o.length){it.push({...d,c:d.o[0],o:p.o});a.push(L.ans[k]==null?undefined:L.ans[k])}});return[it,a]}
-function resume(){const L=lq();if(!L)return;const[it,a]=rb(L);if(!it.length)return;P=it;ans=a;inst=L.inst;i=Math.min(L.i,P.length-1);show()}
-function review(){const L=lq();if(!L)return;const[it,a]=rb(L);let ok=0;
+function resume(){const L=lq();if(!L)return;const[it,a]=rb(L);if(!it.length)return;P=it;ans=a;inst=L.inst;st=L.st||L.t;i=Math.min(L.i,P.length-1);show()}
+const fmt=t=>t?new Date(t).toLocaleString("zh-TW",{hour12:false}):"—";
+function hg(){try{return JSON.parse(localStorage.getItem('history')||'[]')}catch(e){return[]}}
+function hs(h){try{localStorage.setItem('history',JSON.stringify(h.slice(-200)))}catch(e){}}
+function ha(S){const h=hg();if(h.some(x=>x.st==S.st))return;h.push(S);hs(h)}
+function toS(L){return{st:L.st||L.t,e:L.fin?L.t:null,u:L.t,fin:L.fin,items:L.P.map((p,k)=>({q:p.q,o:p.o,a:L.ans[k]==null?null:L.ans[k]}))}}
+function sc(S){let ok=0,n=0;S.items.forEach(p=>{const d=D.find(x=>x.q==p.q);if(!d)return;n++;if(p.a!=null&&p.o[p.a]==d.o[0])ok++});return[ok,n]}
+function rv(S,t,bk){const it=[],a=[];S.items.forEach(p=>{const d=D.find(x=>x.q==p.q);if(d&&p.o.length==d.o.length){it.push({...d,c:d.o[0],o:p.o});a.push(p.a==null?undefined:p.a)}});let ok=0;
 const h=it.map((x,k)=>{const v=a[k],r=v!==undefined&&x.o[v]==x.c;if(r)ok++;
 return`<p>${r?"✅":v===undefined?"⏭":"❌"} ${k+1}. ${x.q}<br><span class="sm">你的答案：${v===undefined?"未作答":x.o[v]}</span>${r?"":`<br><span style="color:var(--ok)">正確答案：${x.c}</span>`}${x.e?`<br><span class="sm">${x.e}</span>`:""}</p>`}).join("");
-A.innerHTML=`<div class="card"><h1>上次作答紀錄${L.fin?"":"（未完成）"}</h1><p class="sm">答對 ${ok}／${it.length}　・　${new Date(L.t).toLocaleString()}</p></div><div class="card">${h}</div>${L.fin?"":'<button class="pri" onclick="resume()">繼續上次測驗</button>'}<button onclick="home()">回到選單</button>`}
+A.innerHTML=`<div class="card"><h1>${t}${S.fin?"":"（未完成）"}</h1><p class="sm">開始：${fmt(S.st)}<br>${S.fin?"完成："+fmt(S.e):"最後更新："+fmt(S.u)}<br>答對 ${ok}／${it.length}</p></div><div class="card">${h}</div>${S.cur?'<button class="pri" onclick="resume()">繼續上次測驗</button>':""}<button onclick="${bk}">返回</button>`}
+function review(){const L=lq();if(!L)return;const S=toS(L);S.cur=!S.fin;rv(S,"上次作答紀錄","home()")}
+function hv(){const h=hg(),L=lq(),cur=L&&!L.fin&&L.ans.some(v=>v!=null)?toS(L):null;
+const row=(S,idx,tag)=>{const[ok,n]=sc(S);return`<button onclick="hd(${idx})"><b>${fmt(S.st)}</b>${tag}<br><span class="sm">${ok}／${n}（${n?Math.round(ok/n*100):0}%）・${S.fin?"完成於 "+fmt(S.e):"最後更新 "+fmt(S.u)}</span></button>`};
+const rows=(cur?row(cur,-1," ・進行中"):"")+h.map((S,k)=>row(S,k,S.fin?"":" ・未完成")).reverse().join("");
+A.innerHTML=`<div class="card"><h1>🕘 歷史作答紀錄</h1><p class="sm">共 ${h.length+(cur?1:0)} 次（最多保留最近 200 次，點選可看每題作答）</p></div>${rows||'<p class="sm">還沒有紀錄</p>'}<button class="pri" style="margin-top:12px" onclick="home()">回到選單</button><button onclick="clh()" style="text-align:center">清除歷史紀錄</button>`}
+function hd(k){if(k<0){const S=toS(lq());S.cur=true;rv(S,"進行中的測驗","hv()")}else rv(hg()[k],"作答紀錄","hv()")}
+function clh(){if(confirm('確定清除所有歷史紀錄？')){try{localStorage.removeItem('history')}catch(e){}hv()}}
 function clr(){if(confirm('確定清除錯題本？')){wbs({});home()}}
 function home(){const o=Object.entries(S).map(([k,v])=>`<option value="${k}">${v}</option>`).join("");
-const L=lq(),rs=L?(L.fin?"":`<button class="pri" style="margin:0 0 6px" onclick="resume()">▶ 繼續上次測驗（第 ${Math.min(L.i+1,L.P.length)}／${L.P.length} 題）</button>`)+`<button onclick="review()" style="text-align:center">📋 檢視上次作答（已答 ${L.ans.filter(v=>v!=null).length}／${L.P.length}）</button>`:"";
-A.innerHTML=`<div class="card">${rs}<p class="sm">共 ${D.length} 題單選題，選項每次自動隨機排列。</p>
+const L=lq();if(L&&L.fin)ha(toS(L));
+const hn=hg().length+(L&&!L.fin&&L.ans.some(v=>v!=null)?1:0),hb=hn?`<button onclick="hv()" style="text-align:center">🕘 歷史紀錄（${hn} 次）</button>`:"",rs=L?(L.fin?"":`<button class="pri" style="margin:0 0 6px" onclick="resume()">▶ 繼續上次測驗（第 ${Math.min(L.i+1,L.P.length)}／${L.P.length} 題）</button>`)+`<button onclick="review()" style="text-align:center">📋 檢視上次作答（已答 ${L.ans.filter(v=>v!=null).length}／${L.P.length}）</button>`:"";
+A.innerHTML=`<div class="card">${rs}${hb}<p class="sm">共 ${D.length} 題單選題，選項每次自動隨機排列。</p>
 <label>範圍</label><select id="r"><option value="*">全部章節（${D.length}題）</option><option value="W">❌ 錯題本（${D.filter(x=>wbk()[x.q]).length}題）</option>${o}</select>
 <label>題數</label><select id="n"><option value="10">10 題</option><option value="20">20 題</option><option value="40">40 題</option><option value="999">全部</option></select>
 <label>題目順序</label><select id="sh"><option value="1">隨機洗牌</option><option value="0">依章節順序</option></select>
@@ -280,7 +294,7 @@ A.innerHTML=`<div class="card">${rs}<p class="sm">共 ${D.length} 題單選題�
 <button class="pri" onclick="go()">開始測驗</button><button onclick="clr()" style="text-align:center">清除錯題本</button></div>`}
 function go(list){const rv=list?0:$("r").value;let l=list||D.filter(x=>rv=="*"||(rv=="W"?wbk()[x.q]:x.s==rv));if(!list&&!l.length){alert("這個範圍目前沒有題目（錯題本是空的）");return}
 if(!list){const n=+$("n").value;inst=$("in").value=="1";if($("sh").value=="1")l=shuf(l);l=l.slice(0,n)}
-P=l.map(x=>({...x,c:x.c||x.o[0],o:shuf(x.o)}));i=0;ans=[];sv();show()}
+{const pv=lq();if(pv&&!pv.fin&&pv.ans.some(v=>v!=null))ha(toS(pv))}st=Date.now();P=l.map(x=>({...x,c:x.c||x.o[0],o:shuf(x.o)}));i=0;ans=[];sv();show()}
 function show(){const x=P[i],a=ans[i];
 A.innerHTML=`<div class="bar"><i style="width:${i/P.length*100}%"></i></div><p class="sm">第 ${i+1}／${P.length} 題・${S[x.s]}・快捷鍵：1～4 選答、Enter 下一題</p>
 <div class="card"><b>${x.q}</b>${x.o.map((t,k)=>`<button class="opt" id="o${k}" onclick="pick(${k})">${k+1}. ${t}</button>`).join("")}<div id="fb"></div></div>
@@ -293,7 +307,7 @@ x.o.forEach((t,j)=>{if(t==x.c)$("o"+j).classList.add("ok")});if(x.o[k]!=x.c)$("o
 $("fb").innerHTML=`<div class="ex">${x.o[k]==x.c?"✅ 答對了":"❌ 答錯了，正確答案："+x.c}${x.e?"<br>"+x.e:""}</div>`}
 function nx(){if(ans[i]===undefined&&!confirm("這題還沒作答，要跳過嗎？"))return;i<P.length-1?(i++,sv(),show()):done()}
 function done(){let ok=0,w=[],st={};P.forEach((x,k)=>{const r=x.o[ans[k]]==x.c;r?ok++:w.push(x);wb(x.q,r);st[x.s]=st[x.s]||[0,0];st[x.s][1]++;if(r)st[x.s][0]++});
-const pc=Math.round(ok/P.length*100);window._w=w;sv(true);
+const pc=Math.round(ok/P.length*100);window._w=w;sv(true);ha(toS(lq()));
 A.innerHTML=`<div class="card"><h1>成績：${ok}／${P.length}（${pc} 分）</h1><p class="sm">錯題已自動記錄，錯題本目前共 ${Object.keys(wbk()).length} 題；之後答對會自動移出。</p>
 ${Object.entries(st).map(([s,v])=>`<p class="sm" style="margin:2px 0">${S[s]}：${v[0]}／${v[1]}</p>`).join("")}</div>
 ${w.length?`<button class="pri" onclick="go(_w)">重練錯題（${w.length}題）</button><div class="card"><b>錯題解析</b>${w.map(x=>`<p>${x.q}<br><span style="color:var(--ok)">答案：${x.c}</span>${x.e?"<br><span class=sm>"+x.e+"</span>":""}</p>`).join("")}</div>`:"<p>全對，太強了！🎉</p>"}
